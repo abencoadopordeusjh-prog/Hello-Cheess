@@ -50,13 +50,14 @@ label{display:block;font-size:12px;color:var(--muted);font-weight:700;margin:13p
   <option value="solid">🛡️ Muralha · defensivo</option>
   <option value="smart" selected>🧠 Estrategista · equilibrado</option>
   <option value="fischer">♟️ Fischer · desenvolvimento e centro</option>
+  <option value="stockfish">⚡ Stockfish 17.1 · motor de xadrez</option>
  </select>
  <div id="status">Sua vez! Faça seu primeiro lance.</div>
  <div class="sectiontitle"><h2>Partida</h2><span id="count">0 lances</span></div>
  <div id="moves"><div class="intro">Seus lances aparecerão aqui.</div></div>
  <button class="subtle" id="hint" style="width:100%;margin-top:12px">💡 Sugerir um lance</button>
  <div id="tip">Dica: ocupe o centro, desenvolva os cavalos e bispos e mantenha seu rei seguro.</div>
- <div class="foot">Os bots usam avaliação e busca local. A força é aproximada, não equivale a rating oficial nem ao Stockfish.</div>
+ <div class="foot">Stockfish 17.1 é consultado online. Os outros adversários usam lógica local simplificada. A resposta depende da disponibilidade do serviço.</div>
 </aside>
 </main>
 <script>
@@ -79,43 +80,52 @@ function moveScore(m,mode){
  if(mode==='solid'){if(san.includes('+'))s+=25;if(m.captured)s+=15;const reply=game.moves({verbose:true});if(reply.some(x=>x.captured&&x.captured!=='k'))s-=35}
  if(mode==='fischer'){if(['e5','d5','e4','d4'].includes(m.to))s+=24;if(['b8','g8','b1','g1'].includes(m.from)&&['c6','f6','c3','f3'].includes(m.to))s+=16;if(san.includes('+'))s+=12}
  game.undo();return s+(Math.random()*3)}
-function botMove(){
- try {
+async function botMove(){
+ try{
   if(game.game_over()){busy=false;render();return}
   const mode=$('level').value;
-  const moves=game.moves({verbose:true});
-  if(!moves.length){busy=false;render();return}
+  if(mode==='stockfish'){
+   statusEl.textContent='Stockfish 17.1 está calculando...';
+   const url='https://stockfish.online/api/s/v2.php?fen='+encodeURIComponent(game.fen())+'&depth=12';
+   const response=await fetch(url);
+   if(!response.ok)throw new Error('HTTP '+response.status);
+   const data=await response.json();
+   if(!data.success||!data.bestmove)throw new Error(data.error||'Sem resposta do motor');
+   const uci=data.bestmove.trim().split(/\\s+/)[1];
+   if(!uci||uci.length<4)throw new Error('Lance inválido recebido');
+   const played=game.move({from:uci.slice(0,2),to:uci.slice(2,4),promotion:uci[4]||'q'});
+   if(!played)throw new Error('O motor retornou um lance ilegal');
+   lastMove={from:played.from,to:played.to};selected=null;busy=false;
+   tipEl.textContent='Stockfish 17.1 · profundidade 12 · avaliação '+(data.mate!==null&&data.mate!==undefined?'mate em '+data.mate:(Number(data.evaluation)>=0?'+':'')+Number(data.evaluation).toFixed(2))+(data.continuation?' · linha: '+data.continuation:'');
+   render();return;
+  }
+  const moves=game.moves({verbose:true});if(!moves.length){busy=false;render();return}
   let chosen;
-  if(mode==='random'){
-   chosen=moves[Math.floor(Math.random()*moves.length)];
-  } else {
+  if(mode==='random')chosen=moves[Math.floor(Math.random()*moves.length)];
+  else{
    const ranked=moves.map(m=>{
     game.move({from:m.from,to:m.to,promotion:m.promotion||'q'});
-    let value=evaluate('b');
-    if(m.captured)value+=values[m.captured]*0.65;
+    let value=evaluate('b');if(m.captured)value+=values[m.captured]*0.65;
     if(m.san.includes('+'))value+=mode==='attack'?100:35;
     if(m.san.includes('#'))value+=100000;
     if(mode==='attack'&&m.piece==='q')value+=3;
     if(mode==='solid'&&m.san.includes('+'))value+=20;
     if(mode==='fischer'&&['e5','d5','e4','d4','c6','f6'].includes(m.to))value+=28;
-    game.undo();
-    return {move:m,value:value+Math.random()*2};
+    game.undo();return {move:m,value:value+Math.random()*2};
    }).sort((a,b)=>b.value-a.value);
    const pool=mode==='attack'?ranked.slice(0,3):ranked.slice(0,2);
    chosen=pool[Math.floor(Math.random()*pool.length)].move;
   }
-  const played=game.move(chosen.san);
-  if(!played) throw new Error('O bot escolheu um lance inválido.');
-  lastMove={from:played.from,to:played.to};
-  selected=null;busy=false;render();
- } catch(error) {
-  console.error('Erro no bot:',error);
-  busy=false;
-  statusEl.textContent='Erro no bot. Toque em Nova partida e tente novamente.';
-  statusEl.classList.remove('thinking');
+  const played=game.move({from:chosen.from,to:chosen.to,promotion:chosen.promotion||'q'});
+  if(!played)throw new Error('Lance inválido');
+  lastMove={from:played.from,to:played.to};selected=null;busy=false;render();
+ }catch(error){
+  console.error('Falha ao jogar:',error);busy=false;statusEl.classList.remove('thinking');
+  statusEl.textContent='Não foi possível obter a resposta do adversário.';
+  tipEl.textContent='Detalhe: '+error.message+'. Tente novamente ou escolha outro bot.';
  }
 }
-function updateBot(){const v=$('level').value,details={random:['🐣','Aprendiz','Ainda está aprendendo os movimentos'],attack:['🔥','Berserker','Procura ataques, xeques e capturas'],solid:['🛡️','Muralha','Prioriza segurança e evita riscos'],smart:['🧠','Estrategista','Equilibra material e posição'],fischer:['♟️','Fischer','Valoriza centro e desenvolvimento']};$('boticon').textContent=details[v][0];$('botname').textContent=details[v][1];$('botdesc').textContent=details[v][2]}
+function updateBot(){const v=$('level').value,details={random:['🐣','Aprendiz','Ainda está aprendendo os movimentos'],attack:['🔥','Berserker','Procura ataques, xeques e capturas'],solid:['🛡️','Muralha','Prioriza segurança e evita riscos'],smart:['🧠','Estrategista','Equilibra material e posição'],fischer:['♟️','Fischer','Valoriza centro e desenvolvimento'],stockfish:['⚡','Stockfish 17.1','Motor de xadrez real consultado online']};$('boticon').textContent=details[v][0];$('botname').textContent=details[v][1];$('botdesc').textContent=details[v][2]}
 $('level').onchange=updateBot;
 $('new').onclick=()=>{game.reset();selected=null;busy=false;lastMove=null;statusEl.classList.remove('thinking');tipEl.textContent='Partida nova! Brigue pelo centro e desenvolva suas peças.';render()};
 $('undo').onclick=()=>{if(busy)return;game.undo();if(game.turn()==='b')game.undo();selected=null;lastMove=null;render()};
