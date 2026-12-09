@@ -1,52 +1,99 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Hello Cheess ♟</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101820">
+<title>Hello Cheess | Xadrez</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
 <style>
-:root{color-scheme:dark;--bg:#111315;--panel:#202428;--muted:#aab2ba;--accent:#81b64c;--light:#eeeed2;--dark:#769656}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f4f5f6;font:15px system-ui, sans-serif}
-header{padding:18px max(16px,calc((100vw - 1100px)/2));display:flex;justify-content:space-between;align-items:center;background:#191d20;border-bottom:1px solid #30363b}
-.logo{font-size:22px;font-weight:800;letter-spacing:.3px}.logo span{color:var(--accent)}
-main{max-width:1100px;margin:24px auto;padding:0 16px;display:grid;grid-template-columns:minmax(280px,620px) minmax(260px,1fr);gap:22px}
-.card{background:var(--panel);border:1px solid #30363b;border-radius:14px;padding:16px}
-#board{width:100%;aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);overflow:hidden;border-radius:8px;touch-action:manipulation}
-.sq{display:grid;place-items:center;position:relative;font-size:clamp(25px,6vw,55px);cursor:pointer;user-select:none}
-.light{background:var(--light);color:#171717}.dark{background:var(--dark);color:#171717}.sq.selected{box-shadow:inset 0 0 0 5px #f6f669}.sq.target:after{content:"";width:24%;height:24%;border-radius:50%;background:#18201855;position:absolute}.sq.capture:after{content:"";position:absolute;inset:4px;border:5px solid #18201855;border-radius:50%}
-.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}button,select{background:#343b40;color:white;border:0;border-radius:8px;padding:10px 13px;font:inherit}button.primary{background:var(--accent);color:#17200f;font-weight:700}button:active{transform:scale(.98)}
-h2{margin:0 0 12px;font-size:18px}.muted{color:var(--muted)}#status{padding:11px;background:#171b1e;border-radius:8px;margin:12px 0;font-weight:600}
-#moves{height:230px;overflow:auto;background:#171b1e;border-radius:8px;padding:10px;line-height:1.9}.move{display:inline-block;min-width:48%;padding:2px 5px}
-label{display:block;margin:12px 0 6px;color:var(--muted)}select{width:100%}.tip{font-size:13px;color:var(--muted);line-height:1.5;margin-top:14px}
-@media(max-width:760px){main{grid-template-columns:1fr;margin:12px auto;gap:12px}#moves{height:150px}}
+:root{color-scheme:dark;--bg:#101820;--panel:#1b2732;--panel2:#243442;--line:#344655;--text:#f4f7fa;--muted:#aab8c4;--green:#9ac65b;--gold:#e9c46a;--light:#f0ead6;--dark:#779656}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#1c2a35 0,#101820 55%);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+header{height:64px;padding:0 max(16px,calc((100vw - 1160px)/2));display:flex;align-items:center;justify-content:space-between;background:#121d26;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.brand{font-weight:900;font-size:21px;letter-spacing:-.6px}.brand b{color:var(--green)}.tag{color:var(--muted);font-size:13px}
+main{max-width:1160px;margin:24px auto;padding:0 16px;display:grid;grid-template-columns:minmax(300px,680px) minmax(280px,1fr);gap:20px;align-items:start}
+.panel{background:linear-gradient(145deg,#1e2b36,#18232d);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 12px 35px #0003}
+.boardtop{display:flex;justify-content:space-between;align-items:center;margin:0 2px 12px}.player{font-weight:700}.player small{display:block;color:var(--muted);font-weight:400;font-size:12px}
+#board{width:100%;aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);overflow:hidden;border-radius:10px;box-shadow:0 6px 22px #0005;touch-action:manipulation}
+.sq{display:grid;place-items:center;position:relative;font-size:clamp(25px,6.8vw,60px);cursor:pointer;user-select:none;line-height:1}.sq.light{background:var(--light);color:#171717}.sq.dark{background:var(--dark);color:#171717}
+.sq.selected{background:#f6f669!important}.sq.last{box-shadow:inset 0 0 0 999px #f6ed5c66}.sq.target:after{content:"";position:absolute;width:23%;height:23%;border-radius:50%;background:#14201455}.sq.capture:after{content:"";position:absolute;inset:3px;border:5px solid #17231766;border-radius:50%}
+.coords{position:absolute;left:4px;top:2px;font-size:10px;font-weight:800;opacity:.7}.sq.light .coords{color:#779656}.sq.dark .coords{color:#f0ead6}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}button,select{font:inherit;border:1px solid var(--line);border-radius:10px;padding:11px 13px;color:var(--text);background:#2b3b48}button{cursor:pointer;font-weight:650}button:hover{filter:brightness(1.12)}button:disabled{opacity:.45;cursor:not-allowed}.primary{background:var(--green);border-color:var(--green);color:#14200e}.subtle{background:#263642}
+h2{font-size:18px;margin:0 0 5px}.intro{color:var(--muted);font-size:13px;margin-bottom:18px}
+.bothead{display:flex;align-items:center;gap:12px;margin-bottom:16px}.boticon{width:48px;height:48px;border-radius:14px;background:#344a37;display:grid;place-items:center;font-size:27px}
+.botname{font-weight:800}.botdesc{font-size:12px;color:var(--muted)}
+label{display:block;font-size:12px;color:var(--muted);font-weight:700;margin:13px 0 6px}select{width:100%;background:#263642}
+#status{background:#111c25;border:1px solid var(--line);border-radius:12px;padding:13px;margin:15px 0;font-weight:700;min-height:48px}
+#status.thinking{color:var(--gold)}.sectiontitle{display:flex;justify-content:space-between;align-items:center;margin:18px 0 8px}.sectiontitle span{font-size:11px;color:var(--muted)}
+#moves{height:185px;overflow:auto;background:#111c25;border:1px solid var(--line);border-radius:11px;padding:10px;font-variant-numeric:tabular-nums}
+.move-row{display:grid;grid-template-columns:32px 1fr 1fr;gap:6px;padding:4px 2px;border-bottom:1px solid #ffffff0c}.move-num{color:var(--muted)}.move-cell{padding:2px 5px;border-radius:5px}.move-cell.latest{background:#526d3a;color:white}
+#tip{font-size:13px;color:#c4d0d9;line-height:1.5;margin:12px 0 0;padding:11px;background:#22323e;border-radius:10px}
+.foot{font-size:11px;color:#81919d;margin-top:14px}
+@media(max-width:800px){main{grid-template-columns:1fr;max-width:620px;margin:14px auto;gap:12px}.panel{padding:13px}.tag{display:none}#moves{height:130px}}
+@media(min-width:801px){.side{position:sticky;top:82px}}
 </style>
 </head>
 <body>
-<header><div class="logo">Hello <span>Cheess</span> ♟</div><div class="muted">Seu próximo lance começa aqui.</div></header>
+<header><div class="brand">HELLO <b>CHEESS</b> ♟</div><div class="tag">Pense. Ataque. Defenda. Jogue.</div></header>
 <main>
-<section class="card"><div id="board" aria-label="Tabuleiro de xadrez"></div><div class="controls"><button class="primary" id="new">Nova partida</button><button id="undo">Desfazer</button><button id="flip">Virar tabuleiro</button></div></section>
-<aside class="card"><h2>Jogar contra a IA</h2><div class="muted">Você joga de brancas. Escolha o estilo do adversário.</div>
-<label for="level">Personalidade do bot</label><select id="level"><option value="random">Novato · imprevisível</option><option value="attack">Agressivo · busca ataques</option><option value="solid">Defensor · prefere segurança</option><option value="smart" selected>Equilibrado · estratégico</option></select>
-<div id="status">Sua vez! Faça um lance.</div><h2>Movimentos</h2><div id="moves"></div><div class="controls"><button id="hint">Dica</button></div><p class="tip" id="tip">Dica: desenvolva peças, dispute o centro e proteja seu rei. A força do bot é aproximada, não representa um rating oficial.</p></aside>
+<section class="panel">
+ <div class="boardtop"><div class="player">♙ Você <small>Brancas · Jogador</small></div><div class="player" style="text-align:right">🤖 Oponente <small>Pretas · Computador</small></div></div>
+ <div id="board" aria-label="Tabuleiro de xadrez"></div>
+ <div class="actions"><button class="primary" id="new">＋ Nova partida</button><button class="subtle" id="undo">↶ Desfazer</button><button class="subtle" id="flip">⇅ Girar tabuleiro</button></div>
+</section>
+<aside class="panel side">
+ <div class="bothead"><div class="boticon" id="boticon">🤖</div><div><div class="botname" id="botname">Estrategista</div><div class="botdesc" id="botdesc">Calcula antes de agir</div></div></div>
+ <h2>Escolha seu adversário</h2><div class="intro">Cada bot tem uma personalidade e um jeito diferente de jogar.</div>
+ <label for="level">SELECIONE O BOT</label>
+ <select id="level">
+  <option value="random">🐣 Novato · joga aleatoriamente</option>
+  <option value="attack">🔥 Berserker · agressivo</option>
+  <option value="solid">🛡️ Muralha · defensivo</option>
+  <option value="smart" selected>🧠 Estrategista · equilibrado</option>
+  <option value="fischer">♟️ Fischer · desenvolvimento e centro</option>
+ </select>
+ <div id="status">Sua vez! Faça seu primeiro lance.</div>
+ <div class="sectiontitle"><h2>Partida</h2><span id="count">0 lances</span></div>
+ <div id="moves"><div class="intro">Seus lances aparecerão aqui.</div></div>
+ <button class="subtle" id="hint" style="width:100%;margin-top:12px">💡 Sugerir um lance</button>
+ <div id="tip">Dica: ocupe o centro, desenvolva os cavalos e bispos e mantenha seu rei seguro.</div>
+ <div class="foot">Os bots usam avaliação e busca local. A força é aproximada, não equivale a rating oficial nem ao Stockfish.</div>
+</aside>
 </main>
 <script>
 const game=new Chess(), board=document.getElementById('board'), statusEl=document.getElementById('status'), movesEl=document.getElementById('moves'), tipEl=document.getElementById('tip');
 const glyph={wp:'♙',wn:'♘',wb:'♗',wr:'♖',wq:'♕',wk:'♔',bp:'♟',bn:'♞',bb:'♝',br:'♜',bq:'♛',bk:'♚'};
-let selected=null, flipped=false, busy=false;
+const values={p:100,n:320,b:335,r:500,q:900,k:20000};
+let selected=null,flipped=false,busy=false,lastMove=null;
+const $=id=>document.getElementById(id);
 function render(){
- board.innerHTML=''; const files=flipped?['h','g','f','e','d','c','b','a']:['a','b','c','d','e','f','g','h']; const ranks=flipped?[1,2,3,4,5,6,7,8]:[8,7,6,5,4,3,2,1];
- const legal=selected?game.moves({square:selected,verbose:true}):[];
- ranks.forEach((r,ri)=>files.forEach((f,fi)=>{const sq=f+r, piece=game.get(sq), el=document.createElement('div');el.className='sq '+((ri+fi)%2?'dark':'light');el.dataset.sq=sq;if(selected===sq)el.classList.add('selected');if(legal.some(m=>m.to===sq))el.classList.add(piece?'capture':'target');el.textContent=piece?glyph[piece.color+piece.type]:'';el.onclick=()=>tap(sq);board.appendChild(el)}));
- movesEl.innerHTML='';const hist=game.history();for(let i=0;i<hist.length;i+=2){const row=document.createElement('div');row.innerHTML='<span class="muted">'+(i/2+1)+'.</span> <span class="move">'+hist[i]+'</span> <span class="move">'+(hist[i+1]||'')+'</span>';movesEl.appendChild(row)}movesEl.scrollTop=movesEl.scrollHeight;
- if(game.isCheckmate())statusEl.textContent='Xeque-mate! '+(game.turn()==='w'?'Pretas':'Brancas')+' venceram.';else if(game.isDraw())statusEl.textContent='Empate!';else statusEl.textContent=(game.turn()==='w'?'Sua vez (brancas).':'A IA está pensando...')+(game.inCheck()?' Xeque!':'');
+ board.innerHTML='';const files=flipped?['h','g','f','e','d','c','b','a']:['a','b','c','d','e','f','g','h'];const ranks=flipped?[1,2,3,4,5,6,7,8]:[8,7,6,5,4,3,2,1];const legal=selected?game.moves({square:selected,verbose:true}):[];
+ ranks.forEach((r,ri)=>files.forEach((f,fi)=>{const sq=f+r,p=game.get(sq),el=document.createElement('div');el.className='sq '+((ri+fi)%2?'dark':'light');if(selected===sq)el.classList.add('selected');if(lastMove&&(lastMove.from===sq||lastMove.to===sq))el.classList.add('last');if(legal.some(m=>m.to===sq))el.classList.add(p?'capture':'target');el.textContent=p?glyph[p.color+p.type]:'';if(fi===0){const c=document.createElement('span');c.className='coords';c.textContent=r;el.appendChild(c)}if(ri===7){const c=document.createElement('span');c.className='coords';c.style.left='auto';c.style.right='4px';c.style.top='auto';c.style.bottom='2px';c.textContent=f;el.appendChild(c)}el.onclick=()=>tap(sq);board.appendChild(el)}));
+ const hist=game.history();movesEl.innerHTML='';for(let i=0;i<hist.length;i+=2){const row=document.createElement('div');row.className='move-row';const n=document.createElement('span');n.className='move-num';n.textContent=(i/2+1)+'.';const w=document.createElement('span');w.className='move-cell';w.textContent=hist[i];const b=document.createElement('span');b.className='move-cell';b.textContent=hist[i+1]||'';if(i+1===hist.length-1)b.classList.add('latest');if(i===hist.length-1)b.classList.add('latest');row.append(n,w,b);movesEl.appendChild(row)}movesEl.scrollTop=movesEl.scrollHeight;$('count').textContent=Math.ceil(hist.length/2)+' lances';
+ if(game.in_checkmate())statusEl.textContent='Xeque-mate! '+(game.turn()==='w'?'Você perdeu.':'Você venceu!');else if(game.in_draw())statusEl.textContent='Empate!';else{statusEl.textContent=game.turn()==='w'?'Sua vez! Jogue com as brancas.':'O bot está pensando...';statusEl.classList.toggle('thinking',game.turn()==='b'||busy)}
 }
-function tap(sq){if(busy||game.game_over()||game.turn()!=='w')return;const p=game.get(sq);if(selected){const m=game.move({from:selected,to:sq,promotion:'q'});if(m){selected=null;render();if(!game.game_over())setTimeout(botMove,250);return}}selected=p&&p.color==='w'?sq:null;render()}
-function score(m){let s=Math.random()*12;const val={p:100,n:320,b:330,r:500,q:900,k:0};if(m.captured)s+=val[m.captured]*.8;if(m.san.includes('+'))s+=180;if(m.san.includes('#'))s+=10000;const mode=document.getElementById('level').value;if(mode==='attack'&&(m.san.includes('+')||m.captured))s+=100;if(mode==='solid'&&m.captured)s+=35;if(mode==='smart')s+=m.flags.includes('c')?50:0;return s}
-function botMove(){if(game.game_over())return;busy=true;const list=game.moves({verbose:true});if(!list.length){busy=false;return}let chosen;if(document.getElementById('level').value==='random')chosen=list[Math.floor(Math.random()*list.length)];else{chosen=list.map(m=>({m,s:score(m)})).sort((a,b)=>b.s-a.s)[0].m}game.move(chosen);busy=false;selected=null;render()}
-document.getElementById('new').onclick=()=>{game.reset();selected=null;busy=false;tipEl.textContent='Nova partida iniciada. Controle o centro e desenvolva suas peças.';render()};
-document.getElementById('undo').onclick=()=>{if(busy)return;game.undo();if(game.turn()==='b')game.undo();selected=null;render()};
-document.getElementById('flip').onclick=()=>{flipped=!flipped;render()};
-document.getElementById('hint').onclick=()=>{if(game.turn()!=='w'||game.game_over())return;const ms=game.moves({verbose:true});if(!ms.length)return;const m=ms[Math.floor(Math.random()*ms.length)];tipEl.textContent='Ideia para considerar: '+m.san+'. Procure também ameaças do adversário antes de jogar.'};
-render();
+function tap(sq){if(busy||game.game_over()||game.turn()!=='w')return;const p=game.get(sq);if(selected){const m=game.move({from:selected,to:sq,promotion:'q'});if(m){lastMove={from:m.from,to:m.to};selected=null;render();if(!game.game_over()){busy=true;statusEl.textContent='O bot está pensando...';statusEl.classList.add('thinking');setTimeout(botMove,180)}return}}selected=p&&p.color==='w'?sq:null;render()}
+function evaluate(color){
+ let s=0;const b=game.board();for(let r=0;r<8;r++)for(let c=0;c<8;c++){const p=b[r][c];if(!p)continue;let v=values[p.type];const advance=p.color==='b'?r:7-r; if(p.type==='p')v+=advance*7+(c>=2&&c<=5?8:0);if(['n','b'].includes(p.type))v+=Math.max(0,3-Math.abs(3.5-c))*5+Math.max(0,3-Math.abs(3.5-r))*5;if(p.type==='q'&&r>=2&&r<=5&&c>=2&&c<=5)v+=5;s+=(p.color===color?1:-1)*v}if(game.in_check())s+=(game.turn()===color?-35:35);return s}
+function moveScore(m,mode){
+ game.move(m);let s=evaluate('b');const san=m.san;if(mode==='attack'){if(san.includes('+'))s+=65;if(m.captured)s+=35;if(san.includes('#'))s+=100000}
+ if(mode==='solid'){if(san.includes('+'))s+=25;if(m.captured)s+=15;const reply=game.moves({verbose:true});if(reply.some(x=>x.captured&&x.captured!=='k'))s-=35}
+ if(mode==='fischer'){if(['e5','d5','e4','d4'].includes(m.to))s+=24;if(['b8','g8','b1','g1'].includes(m.from)&&['c6','f6','c3','f3'].includes(m.to))s+=16;if(san.includes('+'))s+=12}
+ game.undo();return s+(Math.random()*3)}
+function botMove(){
+ if(game.game_over()){busy=false;return}const mode=$('level').value,ms=game.moves({verbose:true});if(!ms.length){busy=false;render();return}
+ let chosen;if(mode==='random')chosen=ms[Math.floor(Math.random()*ms.length)];else{
+  const scored=ms.map(m=>({m,s:moveScore(m,mode)})).sort((a,b)=>b.s-a.s);let best=-Infinity;chosen=scored[0].m;
+  const candidates=mode==='attack'?scored.slice(0,Math.min(5,scored.length)):scored.slice(0,Math.min(4,scored.length));
+  for(const item of candidates){game.move(item.m);let worst=Infinity;const replies=game.moves({verbose:true});if(!replies.length)worst=evaluate('b');else for(const reply of replies.slice(0,18)){game.move(reply);const val=evaluate('b');game.undo();if(val<worst)worst=val}game.undo();let total=item.s+worst*.28;if(mode==='solid')total+=Math.random()*4;if(total>best){best=total;chosen=item.m}}
+ }
+ const played=game.move({from:chosen.from,to:chosen.to,promotion:'q'});if(played)lastMove={from:played.from,to:played.to};busy=false;selected=null;render()
+}
+function updateBot(){const v=$('level').value,details={random:['🐣','Aprendiz','Ainda está aprendendo os movimentos'],attack:['🔥','Berserker','Procura ataques, xeques e capturas'],solid:['🛡️','Muralha','Prioriza segurança e evita riscos'],smart:['🧠','Estrategista','Equilibra material e posição'],fischer:['♟️','Fischer','Valoriza centro e desenvolvimento']};$('boticon').textContent=details[v][0];$('botname').textContent=details[v][1];$('botdesc').textContent=details[v][2]}
+$('level').onchange=updateBot;
+$('new').onclick=()=>{game.reset();selected=null;busy=false;lastMove=null;statusEl.classList.remove('thinking');tipEl.textContent='Partida nova! Brigue pelo centro e desenvolva suas peças.';render()};
+$('undo').onclick=()=>{if(busy)return;game.undo();if(game.turn()==='b')game.undo();selected=null;lastMove=null;render()};
+$('flip').onclick=()=>{flipped=!flipped;render()};
+$('hint').onclick=()=>{if(game.turn()!=='w'||game.game_over()||busy){tipEl.textContent='Espere sua vez para receber uma sugestão.';return}const ms=game.moves({verbose:true});let best=null,score=-Infinity;for(const m of ms){game.move(m);const s=evaluate('w');game.undo();if(s>score){score=s;best=m}}tipEl.textContent=best?'Experimente '+best.san+'. Antes de jogar, confira se alguma peça sua ficará ameaçada.':'Não há lances disponíveis.'};
+updateBot();render();
 </script>
 </body></html>
