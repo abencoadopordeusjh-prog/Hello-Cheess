@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hello Cheess ♟</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#111315;--panel:#202428;--muted:#aab2ba;--accent:#81b64c;--light:#eeeed2;--dark:#769656}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f4f5f6;font:15px system-ui, sans-serif}
+header{padding:18px max(16px,calc((100vw - 1100px)/2));display:flex;justify-content:space-between;align-items:center;background:#191d20;border-bottom:1px solid #30363b}
+.logo{font-size:22px;font-weight:800;letter-spacing:.3px}.logo span{color:var(--accent)}
+main{max-width:1100px;margin:24px auto;padding:0 16px;display:grid;grid-template-columns:minmax(280px,620px) minmax(260px,1fr);gap:22px}
+.card{background:var(--panel);border:1px solid #30363b;border-radius:14px;padding:16px}
+#board{width:100%;aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);overflow:hidden;border-radius:8px;touch-action:manipulation}
+.sq{display:grid;place-items:center;position:relative;font-size:clamp(25px,6vw,55px);cursor:pointer;user-select:none}
+.light{background:var(--light);color:#171717}.dark{background:var(--dark);color:#171717}.sq.selected{box-shadow:inset 0 0 0 5px #f6f669}.sq.target:after{content:"";width:24%;height:24%;border-radius:50%;background:#18201855;position:absolute}.sq.capture:after{content:"";position:absolute;inset:4px;border:5px solid #18201855;border-radius:50%}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}button,select{background:#343b40;color:white;border:0;border-radius:8px;padding:10px 13px;font:inherit}button.primary{background:var(--accent);color:#17200f;font-weight:700}button:active{transform:scale(.98)}
+h2{margin:0 0 12px;font-size:18px}.muted{color:var(--muted)}#status{padding:11px;background:#171b1e;border-radius:8px;margin:12px 0;font-weight:600}
+#moves{height:230px;overflow:auto;background:#171b1e;border-radius:8px;padding:10px;line-height:1.9}.move{display:inline-block;min-width:48%;padding:2px 5px}
+label{display:block;margin:12px 0 6px;color:var(--muted)}select{width:100%}.tip{font-size:13px;color:var(--muted);line-height:1.5;margin-top:14px}
+@media(max-width:760px){main{grid-template-columns:1fr;margin:12px auto;gap:12px}#moves{height:150px}}
+</style>
+</head>
+<body>
+<header><div class="logo">Hello <span>Cheess</span> ♟</div><div class="muted">Seu próximo lance começa aqui.</div></header>
+<main>
+<section class="card"><div id="board" aria-label="Tabuleiro de xadrez"></div><div class="controls"><button class="primary" id="new">Nova partida</button><button id="undo">Desfazer</button><button id="flip">Virar tabuleiro</button></div></section>
+<aside class="card"><h2>Jogar contra a IA</h2><div class="muted">Você joga de brancas. Escolha o estilo do adversário.</div>
+<label for="level">Personalidade do bot</label><select id="level"><option value="random">Novato · imprevisível</option><option value="attack">Agressivo · busca ataques</option><option value="solid">Defensor · prefere segurança</option><option value="smart" selected>Equilibrado · estratégico</option></select>
+<div id="status">Sua vez! Faça um lance.</div><h2>Movimentos</h2><div id="moves"></div><div class="controls"><button id="hint">Dica</button></div><p class="tip" id="tip">Dica: desenvolva peças, dispute o centro e proteja seu rei. A força do bot é aproximada, não representa um rating oficial.</p></aside>
+</main>
+<script>
+const game=new Chess(), board=document.getElementById('board'), statusEl=document.getElementById('status'), movesEl=document.getElementById('moves'), tipEl=document.getElementById('tip');
+const glyph={wp:'♙',wn:'♘',wb:'♗',wr:'♖',wq:'♕',wk:'♔',bp:'♟',bn:'♞',bb:'♝',br:'♜',bq:'♛',bk:'♚'};
+let selected=null, flipped=false, busy=false;
+function render(){
+ board.innerHTML=''; const files=flipped?['h','g','f','e','d','c','b','a']:['a','b','c','d','e','f','g','h']; const ranks=flipped?[1,2,3,4,5,6,7,8]:[8,7,6,5,4,3,2,1];
+ const legal=selected?game.moves({square:selected,verbose:true}):[];
+ ranks.forEach((r,ri)=>files.forEach((f,fi)=>{const sq=f+r, piece=game.get(sq), el=document.createElement('div');el.className='sq '+((ri+fi)%2?'dark':'light');el.dataset.sq=sq;if(selected===sq)el.classList.add('selected');if(legal.some(m=>m.to===sq))el.classList.add(piece?'capture':'target');el.textContent=piece?glyph[piece.color+piece.type]:'';el.onclick=()=>tap(sq);board.appendChild(el)}));
+ movesEl.innerHTML='';const hist=game.history();for(let i=0;i<hist.length;i+=2){const row=document.createElement('div');row.innerHTML='<span class="muted">'+(i/2+1)+'.</span> <span class="move">'+hist[i]+'</span> <span class="move">'+(hist[i+1]||'')+'</span>';movesEl.appendChild(row)}movesEl.scrollTop=movesEl.scrollHeight;
+ if(game.isCheckmate())statusEl.textContent='Xeque-mate! '+(game.turn()==='w'?'Pretas':'Brancas')+' venceram.';else if(game.isDraw())statusEl.textContent='Empate!';else statusEl.textContent=(game.turn()==='w'?'Sua vez (brancas).':'A IA está pensando...')+(game.inCheck()?' Xeque!':'');
+}
+function tap(sq){if(busy||game.game_over()||game.turn()!=='w')return;const p=game.get(sq);if(selected){const m=game.move({from:selected,to:sq,promotion:'q'});if(m){selected=null;render();if(!game.game_over())setTimeout(botMove,250);return}}selected=p&&p.color==='w'?sq:null;render()}
+function score(m){let s=Math.random()*12;const val={p:100,n:320,b:330,r:500,q:900,k:0};if(m.captured)s+=val[m.captured]*.8;if(m.san.includes('+'))s+=180;if(m.san.includes('#'))s+=10000;const mode=document.getElementById('level').value;if(mode==='attack'&&(m.san.includes('+')||m.captured))s+=100;if(mode==='solid'&&m.captured)s+=35;if(mode==='smart')s+=m.flags.includes('c')?50:0;return s}
+function botMove(){if(game.game_over())return;busy=true;const list=game.moves({verbose:true});if(!list.length){busy=false;return}let chosen;if(document.getElementById('level').value==='random')chosen=list[Math.floor(Math.random()*list.length)];else{chosen=list.map(m=>({m,s:score(m)})).sort((a,b)=>b.s-a.s)[0].m}game.move(chosen);busy=false;selected=null;render()}
+document.getElementById('new').onclick=()=>{game.reset();selected=null;busy=false;tipEl.textContent='Nova partida iniciada. Controle o centro e desenvolva suas peças.';render()};
+document.getElementById('undo').onclick=()=>{if(busy)return;game.undo();if(game.turn()==='b')game.undo();selected=null;render()};
+document.getElementById('flip').onclick=()=>{flipped=!flipped;render()};
+document.getElementById('hint').onclick=()=>{if(game.turn()!=='w'||game.game_over())return;const ms=game.moves({verbose:true});if(!ms.length)return;const m=ms[Math.floor(Math.random()*ms.length)];tipEl.textContent='Ideia para considerar: '+m.san+'. Procure também ameaças do adversário antes de jogar.'};
+render();
+</script>
+</body></html>
