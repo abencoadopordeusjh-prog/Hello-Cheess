@@ -80,13 +80,40 @@ function moveScore(m,mode){
  if(mode==='fischer'){if(['e5','d5','e4','d4'].includes(m.to))s+=24;if(['b8','g8','b1','g1'].includes(m.from)&&['c6','f6','c3','f3'].includes(m.to))s+=16;if(san.includes('+'))s+=12}
  game.undo();return s+(Math.random()*3)}
 function botMove(){
- if(game.game_over()){busy=false;return}const mode=$('level').value,ms=game.moves({verbose:true});if(!ms.length){busy=false;render();return}
- let chosen;if(mode==='random')chosen=ms[Math.floor(Math.random()*ms.length)];else{
-  const scored=ms.map(m=>({m,s:moveScore(m,mode)})).sort((a,b)=>b.s-a.s);let best=-Infinity;chosen=scored[0].m;
-  const candidates=mode==='attack'?scored.slice(0,Math.min(5,scored.length)):scored.slice(0,Math.min(4,scored.length));
-  for(const item of candidates){game.move(item.m);let worst=Infinity;const replies=game.moves({verbose:true});if(!replies.length)worst=evaluate('b');else for(const reply of replies.slice(0,18)){game.move(reply);const val=evaluate('b');game.undo();if(val<worst)worst=val}game.undo();let total=item.s+worst*.28;if(mode==='solid')total+=Math.random()*4;if(total>best){best=total;chosen=item.m}}
+ try {
+  if(game.game_over()){busy=false;render();return}
+  const mode=$('level').value;
+  const moves=game.moves({verbose:true});
+  if(!moves.length){busy=false;render();return}
+  let chosen;
+  if(mode==='random'){
+   chosen=moves[Math.floor(Math.random()*moves.length)];
+  } else {
+   const ranked=moves.map(m=>{
+    game.move({from:m.from,to:m.to,promotion:m.promotion||'q'});
+    let value=evaluate('b');
+    if(m.captured)value+=values[m.captured]*0.65;
+    if(m.san.includes('+'))value+=mode==='attack'?100:35;
+    if(m.san.includes('#'))value+=100000;
+    if(mode==='attack'&&m.piece==='q')value+=3;
+    if(mode==='solid'&&m.san.includes('+'))value+=20;
+    if(mode==='fischer'&&['e5','d5','e4','d4','c6','f6'].includes(m.to))value+=28;
+    game.undo();
+    return {move:m,value:value+Math.random()*2};
+   }).sort((a,b)=>b.value-a.value);
+   const pool=mode==='attack'?ranked.slice(0,3):ranked.slice(0,2);
+   chosen=pool[Math.floor(Math.random()*pool.length)].move;
+  }
+  const played=game.move(chosen.san);
+  if(!played) throw new Error('O bot escolheu um lance inválido.');
+  lastMove={from:played.from,to:played.to};
+  selected=null;busy=false;render();
+ } catch(error) {
+  console.error('Erro no bot:',error);
+  busy=false;
+  statusEl.textContent='Erro no bot. Toque em Nova partida e tente novamente.';
+  statusEl.classList.remove('thinking');
  }
- const played=game.move({from:chosen.from,to:chosen.to,promotion:'q'});if(played)lastMove={from:played.from,to:played.to};busy=false;selected=null;render()
 }
 function updateBot(){const v=$('level').value,details={random:['🐣','Aprendiz','Ainda está aprendendo os movimentos'],attack:['🔥','Berserker','Procura ataques, xeques e capturas'],solid:['🛡️','Muralha','Prioriza segurança e evita riscos'],smart:['🧠','Estrategista','Equilibra material e posição'],fischer:['♟️','Fischer','Valoriza centro e desenvolvimento']};$('boticon').textContent=details[v][0];$('botname').textContent=details[v][1];$('botdesc').textContent=details[v][2]}
 $('level').onchange=updateBot;
